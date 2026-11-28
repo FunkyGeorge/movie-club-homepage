@@ -22,6 +22,7 @@ def matrix_payload() -> dict:
         "id": 603,
         "title": "The Matrix",
         "release_date": "1999-03-31",
+        "overview": "A computer hacker learns the nature of reality.",
         "poster_path": "/matrix.jpg",
         "runtime": 136,
         "budget": 63000000,
@@ -46,6 +47,7 @@ def test_changing_tmdb_id_refreshes_metadata_and_genres(db, tmdb_settings):
     movie.refresh_from_db()
     assert movie.title == "The Matrix"
     assert movie.release_date.isoformat() == "1999-03-31"
+    assert movie.overview == "A computer hacker learns the nature of reality."
     assert movie.poster_path == "/matrix.jpg"
     assert movie.poster_url == "https://image.tmdb.org/t/p/w500/matrix.jpg"
     assert movie.runtime == 136
@@ -97,6 +99,7 @@ def test_sync_movies_command_populates_missing_metadata(db, tmdb_settings):
 
     movie.refresh_from_db()
     assert movie.title == "The Matrix"
+    assert movie.overview == "A computer hacker learns the nature of reality."
     assert movie.runtime == 136
     assert movie.budget == 63000000
     assert movie.revenue == 467222728

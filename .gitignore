@@ -8,6 +8,7 @@ __pycache__/
 .ruff_cache/
 staticfiles/
 media/
+static/charts/*.png
 .coverage
 htmlcov/
 /result

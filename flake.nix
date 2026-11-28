@@ -57,7 +57,7 @@
             };
 
             shellHook = ''
-              echo "movie-club environment"
+              echo "movie-club dev shell"
               echo "python: $(python3.12 --version)"
             '';
           };

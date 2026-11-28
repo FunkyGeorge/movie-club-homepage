@@ -17,6 +17,11 @@ class Movie(models.Model):
     tmdb_id = models.PositiveIntegerField(unique=True)
     title = models.CharField(max_length=255)
     release_date = models.DateField(null=True, blank=True)
+    overview = models.TextField(
+        null=True,
+        blank=True,
+        help_text="TMDB plot summary. Null until a sync has fetched it.",
+    )
     poster_path = models.CharField(
         max_length=255,
         null=True,

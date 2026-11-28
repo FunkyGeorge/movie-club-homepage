@@ -19,7 +19,11 @@
           <span>{{ week.period_label }}</span>
         {% endif %}
       </div>
-      <p class="lede">This pick has not been matched to a TMDB movie yet. Paste its TMDB movie URL below to load its details.</p>
+      {% if week.movie and week.movie.overview %}
+        <p class="movie-overview">{{ week.movie.overview }}</p>
+      {% else %}
+        <p class="lede">This pick has not been matched to a TMDB movie yet. Paste its TMDB movie URL below to load its details.</p>
+      {% endif %}
       {% include "club/_tmdb_fix_form.html" with week=week redirect="week" %}
     </div>
   </section>

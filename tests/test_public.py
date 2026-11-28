@@ -1,8 +1,11 @@
+import os
 from datetime import date, timedelta
 
 import pytest
+import respx
 from django.urls import reverse
 from django.utils import timezone
+from httpx import Response
 
 from apps.club.models import Week
 from apps.movies.models import Genre, Movie
@@ -19,6 +22,7 @@ def public_data(member):
                 tmdb_id=603,
                 title="The Matrix",
                 release_date=date(1999, 3, 31),
+                overview="A computer hacker learns the nature of reality.",
                 poster_path="/matrix.jpg",
                 runtime=136,
             )
@@ -32,6 +36,7 @@ def public_data(member):
                 tmdb_id=329865,
                 title="Arrival",
                 release_date=date(2016, 11, 11),
+                overview="A linguist works to communicate with alien visitors.",
                 poster_path="/arrival.jpg",
                 runtime=116,
             )
@@ -177,5 +182,73 @@ def test_movie_detail_shows_pick_history_without_chooser(client, public_data):
 
     assert response.status_code == 200
     assert "The Matrix" in response.content.decode()
+    assert "A computer hacker learns the nature of reality." in response.content.decode()
     assert "Picked 1 time" in response.content.decode()
     assert_no_member_identity(response)
+
+
+@respx.mock
+def test_movie_detail_lazy_syncs_missing_overview(client, member, settings):
+    settings.TMDB_READ_ACCESS_TOKEN = "tmdb-token"
+    movie = Movie.objects.bulk_create(
+        [
+            Movie(
+                tmdb_id=604,
+                title="Lazy Movie",
+                release_date=date(2020, 1, 1),
+                overview=None,
+            )
+        ]
+    )[0]
+    respx.get("https://api.themoviedb.org/3/movie/604").mock(
+        return_value=Response(
+            200,
+            json={
+                "id": 604,
+                "title": "Lazy Movie",
+                "release_date": "2020-01-01",
+                "overview": "A lazily synced description.",
+                "poster_path": None,
+                "runtime": None,
+                "budget": None,
+                "revenue": None,
+                "genres": [],
+            },
+        )
+    )
+
+    response = client.get(reverse("movie-detail", args=[movie.tmdb_id]))
+    content = response.content.decode()
+
+    assert response.status_code == 200
+    assert "A lazily synced description." in content
+    movie.refresh_from_db()
+    assert movie.overview == "A lazily synced description."
+
+
+def test_stats_shows_chart_generation_time(client, public_data, tmp_path, settings):
+    chart_dir = tmp_path / "static" / "charts"
+    chart_dir.mkdir(parents=True)
+    chart_mtime = 1_732_000_000
+    for filename in ("genre-pie.png", "release-years.png"):
+        path = chart_dir / filename
+        path.write_bytes(b"chart")
+        os.utime(path, (chart_mtime, chart_mtime))
+
+    settings.BASE_DIR = tmp_path
+
+    response = client.get(reverse("stats"))
+    content = response.content.decode()
+
+    assert response.status_code == 200
+    assert "Charts last generated" in content
+    assert "?v=1732000000" in content
+
+
+def test_stats_reports_missing_charts(client, public_data, tmp_path, settings):
+    settings.BASE_DIR = tmp_path
+
+    response = client.get(reverse("stats"))
+
+    assert response.status_code == 200
+    assert "Charts have not been generated yet." in response.content.decode()

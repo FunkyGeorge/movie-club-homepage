@@ -46,6 +46,7 @@ def arrival_week(member):
                 tmdb_id=329865,
                 title="Arrival",
                 release_date=date(2016, 11, 11),
+                overview="A linguist works to communicate with alien visitors.",
                 runtime=116,
             )
         ]

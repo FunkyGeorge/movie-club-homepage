@@ -53,6 +53,8 @@ def _apply_movie_payload(movie: Movie, payload: dict) -> None:
 
     title = payload.get("title") or movie.title
     release_date = _parse_date(payload.get("release_date"))
+    raw_overview = payload.get("overview")
+    overview = raw_overview.strip() if isinstance(raw_overview, str) else ""
     poster_path = _image_path(payload.get("poster_path"))
     runtime = _positive_int(payload.get("runtime"))
     budget = _positive_int(payload.get("budget"))
@@ -64,6 +66,7 @@ def _apply_movie_payload(movie: Movie, payload: dict) -> None:
     Movie.objects.filter(pk=movie.pk).update(
         title=title,
         release_date=release_date,
+        overview=overview,
         poster_path=poster_path,
         runtime=runtime,
         budget=budget,
@@ -74,6 +77,7 @@ def _apply_movie_payload(movie: Movie, payload: dict) -> None:
 
     movie.title = title
     movie.release_date = release_date
+    movie.overview = overview
     movie.poster_path = poster_path
     movie.runtime = runtime
     movie.budget = budget

@@ -10,7 +10,7 @@ This guide targets a single **Ubuntu 24.04 LTS** DigitalOcean Droplet running:
 - Let’s Encrypt for TLS
 
 The application environment is declared by `flake.nix` and `uv.lock` and entered
-with `nix/env` in both development and production. Nix does not manage the
+with `nix develop` in both development and production. Nix does not manage the
 Ubuntu host: PostgreSQL, Nginx, systemd, Certbot, and the firewall remain
 Ubuntu-managed.
 
@@ -71,6 +71,7 @@ sudo apt install -y \
   git \
   curl \
   xz-utils \
+  cron \
   ufw \
   certbot \
   python3-certbot-nginx
@@ -133,7 +134,7 @@ the firewall.
 ```bash
 git clone YOUR_REPOSITORY_URL /srv/movie-club
 cd /srv/movie-club
-git checkout main
+git checkout master
 ```
 
 Make the code readable by the service user:
@@ -152,10 +153,11 @@ nix profile install .#runtime
 ```
 
 Enter the same Nix environment used in development and install production
-dependencies. This excludes the charting and test dependencies:
+dependencies. This includes chart generation dependencies but excludes test
+dependencies:
 
 ```bash
-nix/env --command make sync-prod
+nix develop --command make sync-prod
 sudo chmod -R g+rX,o+rX /srv/movie-club
 ```
 
@@ -175,7 +177,7 @@ sudoedit /etc/movieclub.env
 Generate a production Django secret:
 
 ```bash
-nix/env --command python3.12 -c 'import secrets; print(secrets.token_urlsafe(64))'
+nix develop --command python3.12 -c 'import secrets; print(secrets.token_urlsafe(64))'
 ```
 
 Replace every placeholder in `/etc/movieclub.env`. At minimum:
@@ -197,11 +199,11 @@ set -a
 set +a
 ```
 
-Run `uv` manage commands through `nix/env` so they use the same Python and
+Run `uv` manage commands through `nix develop` so they use the same Python and
 virtualenv as development:
 
 ```bash
-nix/env --command bash -c '
+nix develop --command bash -c '
   set -a
   . /etc/movieclub.env
   set +a
@@ -263,7 +265,7 @@ On the server, from `/srv/movie-club`, run the management commands inside the
 same Nix environment and with the production environment loaded:
 
 ```bash
-nix/env --command bash -c '
+nix develop --command bash -c '
   set -a
   . /etc/movieclub.env
   set +a
@@ -278,7 +280,7 @@ The final permission change lets Nginx read the collected static files.
 If the restored database does not contain a usable admin account:
 
 ```bash
-nix/env --command bash -c '
+nix develop --command bash -c '
   set -a
   . /etc/movieclub.env
   set +a
@@ -286,8 +288,35 @@ nix/env --command bash -c '
 '
 ```
 
-The public charts are already stored under `static/charts/` and are copied by
-`collectstatic`. Chart generation dependencies are not needed in production.
+The public charts are generated server-side, not stored in Git. Generate them
+once now:
+
+```bash
+./deploy/regenerate-charts.sh
+```
+
+Install the weekly cron job. It regenerates both public charts every Monday at
+04:00 server time:
+
+```bash
+sudo mkdir -p /var/log/movieclub
+sudo touch /var/log/movieclub/charts.log
+sudo chown -R deploy:deploy /var/log/movieclub
+sudo chmod 750 /var/log/movieclub
+sudo chmod 640 /var/log/movieclub/charts.log
+
+sudo cp deploy/movieclub-charts.cron /etc/cron.d/movieclub-charts
+sudo chmod 644 /etc/cron.d/movieclub-charts
+sudo systemctl enable --now cron
+```
+
+Verify the generated artifacts and cron job:
+
+```bash
+ls -l /srv/movie-club/static/charts/
+ls -l /srv/movie-club/staticfiles/charts/
+sudo tail -n 50 /var/log/movieclub/charts.log
+```
 
 ## 8. Configure Gunicorn and systemd
 
@@ -388,7 +417,7 @@ Also verify:
 Run Django’s deployment checks with the environment loaded:
 
 ```bash
-nix/env --command bash -c '
+nix develop --command bash -c '
   set -a
   . /etc/movieclub.env
   set +a
@@ -443,7 +472,7 @@ git pull --ff-only
 # Only needed when flake.nix or flake.lock changed.
 nix profile upgrade --all
 
-nix/env --command bash -c '
+nix develop --command bash -c '
   set -a
   . /etc/movieclub.env
   set +a
@@ -474,7 +503,7 @@ git checkout PREVIOUS_COMMIT
 # Only needed when flake.nix or flake.lock changed.
 nix profile upgrade --all
 
-nix/env --command bash -c '
+nix develop --command bash -c '
   set -a
   . /etc/movieclub.env
   set +a
@@ -497,7 +526,10 @@ backup into a fresh database rather than attempting to reverse the migration.
 - [ ] `/etc/movieclub.env` is `640 root:movieclub`
 - [ ] Nix is installed and flakes are enabled
 - [ ] The `movie-club-runtime` package is installed in the deploy user’s Nix profile
-- [ ] Production dependencies were installed with `nix/env --command make sync-prod`
+- [ ] Production dependencies were installed with `nix develop --command make sync-prod`
+- [ ] Public charts were generated once
+- [ ] `/etc/cron.d/movieclub-charts` is installed for Monday chart regeneration
+- [ ] `/var/log/movieclub/charts.log` is writable by `deploy`
 - [ ] Database port is not publicly reachable
 - [ ] Gunicorn is bound to `127.0.0.1` only
 - [ ] Nginx serves `/static/` from `staticfiles/`

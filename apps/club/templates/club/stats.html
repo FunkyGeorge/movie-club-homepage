@@ -8,6 +8,13 @@
     <p class="eyebrow">The shape of the club</p>
     <h1>Stats</h1>
     <p class="lede">Numbers from every matched pick. Member-level detail stays private.</p>
+    <p class="chart-updated">
+      {% if charts_generated_at %}
+        Charts last generated {{ charts_generated_at|date:"M j, Y g:i A T" }}.
+      {% else %}
+        Charts have not been generated yet.
+      {% endif %}
+    </p>
   </section>
 
   <div class="stats-grid stats-grid-large">
@@ -56,13 +63,13 @@
     <div class="chart-grid">
       {% if genre_chart_available %}
         <figure class="chart-card">
-          <img src="{% static 'charts/genre-pie.png' %}" alt="Pie chart of the club's picks by genre">
+          <img src="{% static 'charts/genre-pie.png' %}{% if charts_cache_version %}?v={{ charts_cache_version }}{% endif %}" alt="Pie chart of the club's picks by genre">
           <figcaption>Genre mix across matched weeks</figcaption>
         </figure>
       {% endif %}
       {% if release_year_chart_available %}
         <figure class="chart-card">
-          <img src="{% static 'charts/release-years.png' %}" alt="Line chart of movie picks by release year">
+          <img src="{% static 'charts/release-years.png' %}{% if charts_cache_version %}?v={{ charts_cache_version }}{% endif %}" alt="Line chart of movie picks by release year">
           <figcaption>Movie picks by release year</figcaption>
         </figure>
       {% endif %}

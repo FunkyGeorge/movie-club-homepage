@@ -6,26 +6,29 @@ selected the movie.
 
 ## Requirements
 
-The environment is declared in `flake.nix` and entered with the project
-wrapper `nix/env`:
+The environment is declared in `flake.nix` and entered with `nix develop`:
 
 ```bash
-nix/env
+nix develop
 make sync
 ```
 
-`nix/env` is a small wrapper around `nix develop` that enables flakes for the
-command, so the same entrypoint works on development machines and the Ubuntu
-server. `UV_PYTHON_DOWNLOADS=never` is set in the environment, so `uv` uses the
-Nix Python instead of downloading its own. `make sync` installs the development
-dependencies; `make sync-prod` installs the production set from `uv.lock` with
-`--frozen --no-dev`.
-
-If you invoke Nix directly, add this to `~/.config/nix/nix.conf`:
+If flakes are not enabled, add this to `~/.config/nix/nix.conf`:
 
 ```ini
 experimental-features = nix-command flakes
 ```
+
+or invoke Nix with the flags explicitly:
+
+```bash
+nix --extra-experimental-features 'nix-command flakes' develop
+```
+
+`UV_PYTHON_DOWNLOADS=never` is set in the environment, so `uv` uses the Nix
+Python instead of downloading its own. `make sync` installs the development
+dependencies; `make sync-prod` installs the production set from `uv.lock` with
+`--frozen --no-dev`.
 
 ## Database
 
@@ -91,7 +94,7 @@ Production deployment instructions for a DigitalOcean Droplet are in
 [`DEPLOYMENT.md`](DEPLOYMENT.md). Supporting systemd, Nginx, and environment
 templates live under `deploy/`.
 
-Development and production use the same `nix/env` shell and `uv.lock`. The
+Development and production use the same `nix develop` shell and `uv.lock`. The
 production install uses `make sync-prod` or `uv sync --frozen --no-dev`;
 PostgreSQL, Nginx, systemd, and TLS remain managed by Ubuntu rather than Nix.
 
@@ -125,7 +128,11 @@ make public-charts
 ```
 
 This writes the two public-safe charts to `static/charts/`. The member-level
-charts remain in `charts/` and are not served by the public site.
+charts remain in `charts/` and are not served by the public site. The public
+chart PNGs are generated artifacts and are not committed to Git.
+
+On the production Droplet, `/etc/cron.d/movieclub-charts` regenerates these
+charts weekly on Monday. See [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 Set `CLUB_JOIN_URL` to show a join link on the homepage and About page. Without
 it, the site points visitors to the About page for joining instructions.
@@ -237,12 +244,12 @@ Use `enrich_weeks --all` to re-run matching for every week, or
 
 ## Movie metadata
 
-Movies store a TMDB `poster_path`, `runtime` in minutes, `budget` in USD, and
-`revenue` as worldwide box office earnings in USD. These fields are populated
-from TMDB whenever a movie is matched or re-synced. TMDB's zero runtime,
-budget, and revenue values are treated as unknown and stored as `NULL`.
-Posters are displayed through `TMDB_IMAGE_BASE_URL`, which defaults to TMDB's
-`w500` image size.
+Movies store a TMDB `overview`, `poster_path`, `runtime` in minutes, `budget`
+in USD, and `revenue` as worldwide box office earnings in USD. These fields are
+populated from TMDB whenever a movie is matched or re-synced. TMDB's zero
+runtime, budget, and revenue values are treated as unknown and stored as
+`NULL`. Posters are displayed through `TMDB_IMAGE_BASE_URL`, which defaults to
+TMDB's `w500` image size. The overview is shown on the movie detail page.
 
 To populate or refresh metadata for movies already in the database:
 
@@ -253,7 +260,7 @@ uv run python manage.py sync_movies
 Useful options:
 
 ```bash
-# Only movies missing a poster, runtime, budget, or revenue
+# Only movies missing an overview, poster, runtime, budget, or revenue
 uv run python manage.py sync_movies --missing
 
 # Preview without calling TMDB
@@ -382,7 +389,6 @@ config/          Django settings, URLs, WSGI/ASGI
 apps/club/       Member, Week, API endpoint, import/enrich commands, admin
 apps/movies/     Movie, Genre, TMDB client and sync
 tests/           API, model, and import tests
-nix/env          Project wrapper for the Nix environment
 nix/system.nix   Optional NixOS module
 flake.nix        Development and production runtime
 ```

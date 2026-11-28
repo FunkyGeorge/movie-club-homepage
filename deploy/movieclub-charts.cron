@@ -1,0 +1,5 @@
+MAILTO=""
+SHELL=/bin/bash
+
+# Regenerate the public stats charts every Monday at 04:00 server time.
+0 4 * * 1 deploy /srv/movie-club/deploy/regenerate-charts.sh >> /var/log/movieclub/charts.log 2>&1

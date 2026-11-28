@@ -10,14 +10,15 @@ from apps.movies.sync import sync_movie_metadata
 
 class Command(BaseCommand):
     help = (
-        "Refresh TMDB metadata for stored movies, including poster, runtime, budget, and revenue."
+        "Refresh TMDB metadata for stored movies, including overview, poster, "
+        "runtime, budget, and revenue."
     )
 
     def add_arguments(self, parser):
         parser.add_argument(
             "--missing",
             action="store_true",
-            help="Only sync movies missing a poster, runtime, budget, or revenue.",
+            help="Only sync movies missing an overview, poster, runtime, budget, or revenue.",
         )
         parser.add_argument(
             "--limit",
@@ -37,7 +38,8 @@ class Command(BaseCommand):
         queryset = Movie.objects.order_by("title")
         if options["missing"]:
             queryset = queryset.filter(
-                Q(poster_path__isnull=True)
+                Q(overview__isnull=True)
+                | Q(poster_path__isnull=True)
                 | Q(poster_path="")
                 | Q(runtime__isnull=True)
                 | Q(budget__isnull=True)

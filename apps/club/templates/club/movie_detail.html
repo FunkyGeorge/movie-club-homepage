@@ -28,6 +28,9 @@
           <span class="tag">Genre pending</span>
         {% endfor %}
       </p>
+      {% if movie.overview %}
+        <p class="movie-overview">{{ movie.overview }}</p>
+      {% endif %}
       {% include "club/_tmdb_fix_form.html" with weeks=weeks movie=movie redirect="detail" %}
     </div>
   </section>

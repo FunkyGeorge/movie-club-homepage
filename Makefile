@@ -3,7 +3,7 @@ PGPORT ?= 5433
 DB_NAME ?= movieclub
 EXCLUDE ?=
 
-.PHONY: db-init db-start db-stop db-create migrate dev test lint fmt sync sync-prod chart-genres chart-release-years chart-favorite-genres chart-genre-share public-charts
+.PHONY: db-init db-start db-stop db-create migrate dev test lint fmt sync sync-prod chart-genres chart-release-years chart-favorite-genres chart-genre-share public-charts public-charts-render
 
 db-init:
 	@test -d $(PGDATA) || initdb -D $(PGDATA) --auth=trust
@@ -36,10 +36,10 @@ fmt:
 	ruff format .
 
 sync:
-	uv sync
+	uv sync --group charts
 
 sync-prod:
-	uv sync --frozen --no-dev
+	uv sync --frozen --no-dev --group charts
 
 chart-genres: db-create
 	uv run python scripts/genre_pie_chart.py
@@ -53,7 +53,9 @@ chart-favorite-genres: db-create
 chart-genre-share: db-create
 	uv run python scripts/genre_share_heatmap.py
 
-public-charts: db-create
+public-charts: db-create public-charts-render
+
+public-charts-render:
 	mkdir -p static/charts
 	uv run python scripts/genre_pie_chart.py --output static/charts/genre-pie.png
 	uv run python scripts/release_year_line_chart.py --output static/charts/release-years.png

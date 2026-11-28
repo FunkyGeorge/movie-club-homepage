@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from datetime import datetime
 from urllib.parse import urlencode
 
 from django.conf import settings
@@ -83,6 +84,17 @@ def _public_stats() -> dict[str, object]:
 
 def _chart_available(filename: str) -> bool:
     return (settings.BASE_DIR / "static" / "charts" / filename).exists()
+
+
+def _chart_generated_at() -> datetime | None:
+    timestamps = []
+    for filename in ("genre-pie.png", "release-years.png"):
+        path = settings.BASE_DIR / "static" / "charts" / filename
+        if path.exists():
+            timestamps.append(path.stat().st_mtime)
+    if not timestamps:
+        return None
+    return timezone.make_aware(datetime.fromtimestamp(max(timestamps)))
 
 
 def home(request: HttpRequest) -> HttpResponse:
@@ -170,6 +182,13 @@ def movie_detail(request: HttpRequest, tmdb_id: int) -> HttpResponse:
         Movie.objects.prefetch_related("genres"),
         tmdb_id=tmdb_id,
     )
+
+    # Existing rows may predate overview syncing. Fetch it lazily so the
+    # detail page only makes a TMDB request until a description is stored.
+    if movie.overview is None and settings.TMDB_READ_ACCESS_TOKEN:
+        sync_movie_metadata(movie)
+        movie.refresh_from_db()
+
     weeks = (
         movie.weeks.filter(match_status=Week.MatchStatus.MATCHED)
         .select_related("movie")
@@ -262,6 +281,7 @@ def update_tmdb(request: HttpRequest) -> HttpResponse:
 
 
 def stats(request: HttpRequest) -> HttpResponse:
+    charts_generated_at = _chart_generated_at()
     return render(
         request,
         "club/stats.html",
@@ -269,6 +289,10 @@ def stats(request: HttpRequest) -> HttpResponse:
             "stats": _public_stats(),
             "genre_chart_available": _chart_available("genre-pie.png"),
             "release_year_chart_available": _chart_available("release-years.png"),
+            "charts_generated_at": charts_generated_at,
+            "charts_cache_version": (
+                int(charts_generated_at.timestamp()) if charts_generated_at else None
+            ),
         },
     )
 
