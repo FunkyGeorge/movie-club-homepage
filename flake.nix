@@ -12,13 +12,31 @@
         let
           pkgs = import nixpkgs { inherit system; };
 
-          runtime = pkgs.buildEnv {
-            name = "movie-club-runtime";
-            paths = with pkgs; [
-              python312
-              uv
-            ];
-          };
+          runtime =
+            let
+              python = pkgs.python312;
+              uv = pkgs.uv;
+              make = pkgs.gnumake;
+              chartLibs = pkgs.lib.makeLibraryPath [
+                pkgs.stdenv.cc.cc.lib
+                pkgs.zlib
+              ];
+            in pkgs.buildEnv {
+              name = "movie-club-runtime";
+              paths = [
+                python
+                uv
+                make
+                pkgs.stdenv.cc.cc.lib
+                pkgs.zlib
+                (pkgs.writeShellScriptBin "movie-club-env" ''
+                  export PATH="${python}/bin:${uv}/bin:${make}/bin:$PATH"
+                  export UV_PYTHON_DOWNLOADS=never
+                  export LD_LIBRARY_PATH="${chartLibs}:$LD_LIBRARY_PATH"
+                  exec "$@"
+                '')
+              ];
+            };
         in {
           default = runtime;
           inherit runtime;

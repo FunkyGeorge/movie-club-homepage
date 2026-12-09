@@ -12,7 +12,7 @@ set -a
 . /etc/movieclub.env
 set +a
 
-nix develop --command bash -c '
+movie-club-env bash -c '
   make public-charts-render
   uv run python manage.py collectstatic --noinput
   chmod -R a+rX staticfiles

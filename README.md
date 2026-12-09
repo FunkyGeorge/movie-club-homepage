@@ -94,9 +94,13 @@ Production deployment instructions for a DigitalOcean Droplet are in
 [`DEPLOYMENT.md`](DEPLOYMENT.md). Supporting systemd, Nginx, and environment
 templates live under `deploy/`.
 
-Development and production use the same `nix develop` shell and `uv.lock`. The
-production install uses `make sync-prod` or `uv sync --frozen --no-dev`;
-PostgreSQL, Nginx, systemd, and TLS remain managed by Ubuntu rather than Nix.
+Development and production use the same `uv.lock`. Development enters `nix develop`;
+production uses the lightweight `movie-club-env` runtime wrapper instead of the full
+development shell. PostgreSQL, Nginx, systemd, and TLS remain managed by Ubuntu.
+
+The production runtime wrapper is installed with `nix profile install .#runtime` and
+provides `python`, `uv`, `make`, and the shared libraries needed by the chart
+dependencies.
 
 ## Public site
 
