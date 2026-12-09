@@ -62,17 +62,48 @@
     </div>
     <div class="chart-grid">
       {% if genre_chart_available %}
-        <figure class="chart-card">
+        <figure class="chart-card chart-card-expandable" tabindex="0" role="button" aria-expanded="false" aria-label="Genre mix across matched weeks, activate to view fullscreen">
           <img src="{% static 'charts/genre-pie.png' %}{% if charts_cache_version %}?v={{ charts_cache_version }}{% endif %}" alt="Pie chart of the club's picks by genre">
           <figcaption>Genre mix across matched weeks</figcaption>
         </figure>
       {% endif %}
       {% if release_year_chart_available %}
-        <figure class="chart-card">
+        <figure class="chart-card chart-card-expandable" tabindex="0" role="button" aria-expanded="false" aria-label="Movie picks by release year, activate to view fullscreen">
           <img src="{% static 'charts/release-years.png' %}{% if charts_cache_version %}?v={{ charts_cache_version }}{% endif %}" alt="Line chart of movie picks by release year">
           <figcaption>Movie picks by release year</figcaption>
         </figure>
       {% endif %}
     </div>
   </section>
+
+  <script>
+    (function () {
+      const cards = document.querySelectorAll('.chart-card.chart-card-expandable');
+
+      function collapse(card) {
+        card.classList.remove('chart-card-expanded');
+        card.setAttribute('aria-expanded', 'false');
+      }
+
+      function toggle(card) {
+        const expanded = card.classList.toggle('chart-card-expanded');
+        card.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      }
+
+      cards.forEach(function (card) {
+        card.addEventListener('click', function () { toggle(card); });
+        card.addEventListener('keydown', function (event) {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            toggle(card);
+          }
+        });
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape') return;
+        document.querySelectorAll('.chart-card.chart-card-expanded').forEach(collapse);
+      });
+    })();
+  </script>
 {% endblock %}

@@ -781,6 +781,42 @@ a:focus-visible {
   font-size: 0.84rem;
 }
 
+.chart-card-expandable {
+  cursor: zoom-in;
+}
+
+.chart-card.chart-card-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin: 0;
+  padding: 1.5rem;
+  border-radius: 0;
+  background: rgba(11, 16, 32, 0.96);
+  overflow: auto;
+  cursor: zoom-out;
+}
+
+.chart-card.chart-card-expanded img {
+  width: auto;
+  max-width: min(100%, 1100px);
+  max-height: calc(100vh - 7rem);
+  object-fit: contain;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+
+.chart-card.chart-card-expanded figcaption {
+  margin-top: 0;
+  color: #cdd8e8;
+  font-size: 1rem;
+  text-align: center;
+}
+
 .prose {
   max-width: 760px;
 }
